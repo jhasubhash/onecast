@@ -2,10 +2,11 @@ import Foundation
 
 /// Everything in Onecast a global shortcut can be bound to.
 enum HotKeyAction: Hashable, Sendable {
-    /// The one fixed action with no command row of its own.
+    /// Fixed actions with no command row of their own.
     case togglePalette
     /// The floating AI Chat bar; also fixed, and shares the launcher's chat and history.
     case toggleAIBar
+    case dictation
     /// Parameterised over the catalog, so a new built-in command is bindable with no case here.
     case command(CommandID)
     case app(bundleID: String)
@@ -27,12 +28,17 @@ enum HotKeyAction: Hashable, Sendable {
     case pluginCommand(entryID: String)
     /// A scheduled task run on demand, keyed by its stable id.
     case scheduledTask(id: UUID)
+    /// Switches to a Docks setup, keyed by the setup's stable id.
+    case dockSetup(UUID)
+    /// Shows or hides one custom dock, keyed by the dock's stable id.
+    case dockVisibility(UUID)
 
     /// The UserDefaults key, and the `HotKeyCenter` registration id: one per action.
     var defaultsKey: String {
         switch self {
         case .togglePalette: "hotkey.togglePalette"
         case .toggleAIBar: "hotkey.toggleAIBar"
+        case .dictation: "hotkey.dictation"
         case .command(let id): "hotkey." + id.rawValue
         case .app(let bundleID): "hotkey.app." + bundleID
         case .settingsPane(let bundleID): "hotkey.pane." + bundleID
@@ -50,10 +56,12 @@ enum HotKeyAction: Hashable, Sendable {
         case .extensionCommand(let entryID): "hotkey.extensionCommand." + entryID
         case .pluginCommand(let entryID): "hotkey.pluginCommand." + entryID
         case .scheduledTask(let id): "hotkey.scheduledTask." + id.uuidString.lowercased()
+        case .dockSetup(let id): "hotkey.dockSetup." + id.uuidString.lowercased()
+        case .dockVisibility(let id): "hotkey.dockVisibility." + id.uuidString.lowercased()
         }
     }
 
     /// The fixed actions every install can bind; the per-item catalogs extend them at launch.
     static let builtInActions: [HotKeyAction] =
-        [.togglePalette, .toggleAIBar] + CommandID.allCases.compactMap(\.hotKeyAction)
+        [.togglePalette, .toggleAIBar, .dictation] + CommandID.allCases.compactMap(\.hotKeyAction)
 }

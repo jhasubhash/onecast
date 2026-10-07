@@ -109,10 +109,11 @@ enum SettingsSearchCatalog {
 
     static let entries: [SettingsSearchEntry] =
         general + applications + systemSettings
-        + systemActions + commands + quicklinks + appleShortcuts + fallbacks + ai + quickActions + fileSearch
+        + systemActions + commands + quicklinks + appleShortcuts + fallbacks + ai + quickActions + dictation
+        + fileSearch
         + notes
-        + snippets + navigation + windowManagement + clipboard + emoji + calendar
-        + extensions + plugins + scheduler + permissions + backup + about
+        + snippets + navigation + windowManagement + presentation + docks + clipboard + emoji
+        + calendar + extensions + plugins + scheduler + permissions + backup + about
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -164,6 +165,9 @@ enum SettingsSearchCatalog {
         .init(
             .generalGeneral, "Show in menu bar",
             keywords: ["menubar", "status item", "icon", "hide"]),
+        .init(
+            .generalGeneral, "Automatically check for updates",
+            keywords: ["software", "update", "automatic", "disable", "popup"]),
         .init(
             .generalGeneral, "Pop to Root Search",
             keywords: ["reset", "timeout", "back"]),
@@ -334,6 +338,21 @@ enum SettingsSearchCatalog {
             keywords: ["language", "locale"])
     ]
 
+    private static let dictation: [SettingsSearchEntry] = [
+        .init(pane: .dictation, keywords: ["speech", "voice", "transcription", "microphone"]),
+        .init(.dictationDictation, "Enable Dictation"),
+        .init(.dictationCommands, "Shortcut behavior"),
+        .init(.dictationCommands, "Shortcut"),
+        .init(.dictationModel, "Model"),
+        .init(.dictationModel, "Engine", keywords: ["parakeet", "redux", "ultra", "qwen"]),
+        .init(.dictationModel, "Language"),
+        .init(.dictationMemory, "Release model from memory"),
+        .init(.dictationOutput, "Microphone"),
+        .init(.dictationOutput, "When finished"),
+        .init(.dictationOutput, "Adapt capitalization", keywords: ["uppercase", "lowercase", "sentence"]),
+        .init(.dictationOutput, "Type while speaking", keywords: ["live", "streaming", "realtime", "instant"])
+    ]
+
     private static let fileSearch: [SettingsSearchEntry] = [
         .init(
             pane: .fileSearch,
@@ -444,6 +463,149 @@ enum SettingsSearchCatalog {
         .init(
             .windowManagementCustomSizes, "New Custom Size",
             keywords: ["add", "create", "resize", "window size"])
+    ]
+
+    private static let presentation: [SettingsSearchEntry] = [
+        .init(
+            pane: .presentation,
+            keywords: ["screen share", "teams", "zoom", "meeting", "present", "resolution", "demo"]),
+        .init(
+            .presentationPresentation, "Enable Presentation Mode",
+            keywords: ["screen share", "present", "demo", "meeting", "hide apps"]),
+        .init(
+            .presentationWindows, "Presented window",
+            keywords: ["size", "fill", "full screen", "maximize", "resize", "frontmost"]),
+        .init(
+            .presentationWindows, "Margin",
+            keywords: ["padding", "percent", "border", "inset"]),
+        .init(
+            .presentationWindows, "Other apps",
+            keywords: ["hide", "minimize", "distractions", "clutter", "desktop"]),
+        .init(
+            .presentationWindows, "When you switch apps",
+            keywords: ["replace", "stack", "ignore", "follow", "app switcher"]),
+        .init(
+            .presentationWindows, "Restore windows afterwards",
+            keywords: ["undo", "put back", "end", "stop", "previous layout"]),
+        .init(
+            .presentationWindows, "Apps to leave alone",
+            keywords: ["teams", "zoom", "webex", "meeting app", "exclude"]),
+        .init(
+            group: .presentationDisplays, "Display resolution while presenting",
+            keywords: ["resolution", "scale", "4k", "retina", "text size", "monitor", "screen"]),
+        .init(
+            .presentationShortcuts, "When presenting starts",
+            keywords: ["focus", "do not disturb", "dnd", "shortcut", "automation", "begin"]),
+        .init(
+            .presentationShortcuts, "When presenting ends",
+            keywords: ["focus", "do not disturb", "dnd", "shortcut", "automation", "finish"]),
+        .init(
+            group: .presentationCommands, "Presentation commands",
+            keywords: ["shortcut", "hotkey", "launcher", "alias"])
+    ]
+
+    private static let docks: [SettingsSearchEntry] = [
+        .init(
+            pane: .docks,
+            keywords: ["dock", "custom dock", "macos dock", "dockset", "launcher bar", "widgets"]),
+        .init(
+            .docksDocks, "Enable Docks",
+            keywords: ["custom dock", "turn on", "turn off", "hide dock"]),
+        .init(
+            .docksDocks, "Dock setup",
+            keywords: [
+                "macos dock", "main dock", "replace", "both", "hide macos dock", "reachable",
+                "suppressed", "never appears", "autohide"
+            ]),
+        .init(
+            group: .docksCommands, "Dock commands",
+            keywords: ["shortcut", "launcher", "toggle docks", "manage docks"]),
+        .init(
+            group: .docksCustomDocks, "Custom docks",
+            keywords: ["dock list", "duplicate", "delete", "show", "hide", "edit"]),
+        .init(
+            .docksCustomDocks, "Add Dock",
+            keywords: ["new", "create", "custom dock"]),
+        .init(
+            .docksPlacement, "Display",
+            keywords: ["monitor", "screen", "main display", "which display"]),
+        .init(
+            .docksPlacement, "Edge",
+            keywords: ["left", "right", "bottom", "side", "position", "screen edge"]),
+        .init(
+            .docksPlacement, "Position along edge",
+            keywords: ["alignment", "align", "start", "centre", "center", "end", "offset"]),
+        .init(
+            .docksAppearance, "Material",
+            keywords: ["liquid glass", "clear glass", "frosted", "blur", "background", "style"]),
+        .init(
+            .docksAppearance, "Tile size",
+            keywords: ["icon size", "bigger", "smaller", "scale", "points"]),
+        .init(
+            .docksAppearance, "Magnification",
+            keywords: ["zoom", "hover", "enlarge", "magnify", "magnified size"]),
+        .init(
+            .docksAppearance, "Auto-hide",
+            keywords: ["autohide", "hide", "slide", "reveal", "edge"]),
+        .init(
+            .docksAppearance, "Show handle when hidden",
+            keywords: ["auto-hide", "strip", "indicator", "grab"]),
+        .init(
+            .docksAppearance, "Layer",
+            keywords: ["above windows", "on the desktop", "floating", "behind", "wallpaper"]),
+        .init(
+            .docksAppearance, "Hide when macOS Dock appears",
+            keywords: ["overlap", "collide", "both docks", "same edge"]),
+        .init(
+            .docksContent, "Show running apps",
+            keywords: ["open apps", "unpinned", "running"]),
+        .init(
+            .docksContent, "Show minimized windows",
+            keywords: ["minimised", "accessibility", "restore window"]),
+        .init(
+            .docksContent, "Show Trash",
+            keywords: ["bin", "empty trash", "delete"]),
+        .init(
+            .docksContent, "Click focused app to minimize",
+            keywords: ["minimise", "hide window", "accessibility"]),
+        .init(
+            .docksContent, "Show app badges",
+            keywords: ["notifications", "unread", "red dot", "accessibility"]),
+        .init(
+            group: .docksLayouts, "Dock layouts",
+            keywords: ["switch", "swipe", "rename", "colour", "duplicate", "active"]),
+        .init(
+            .docksLayouts, "Add Layout",
+            keywords: ["new", "create", "another", "set of apps"]),
+        .init(
+            group: .docksItems, "Layout items",
+            keywords: [
+                "reorder", "drag", "folder", "link", "website", "spacer", "widget", "letter",
+                "colour", "remove"
+            ]),
+        .init(
+            .docksItems, "Add Item",
+            keywords: [
+                "apps", "folders", "files", "link", "shortcut", "spacer", "widget", "pin"
+            ]),
+        .init(
+            .docksNativeLayouts, "Automatically save Dock changes",
+            keywords: ["macos dock", "sync", "track", "pinned apps", "persistent"]),
+        .init(
+            .docksNativeLayouts, "Create from Current Dock",
+            keywords: ["capture", "snapshot", "save", "pinned apps", "macos dock layout"]),
+        .init(
+            group: .docksNativeLayouts, "macOS Dock layouts",
+            keywords: ["apply", "restore", "replace", "spacer", "pinned apps", "switch"]),
+        .init(
+            group: .docksSetups, "Setups",
+            keywords: ["shortcut", "switch", "scene", "preset", "activate", "profile"]),
+        .init(
+            .docksSetups, "Add Setup",
+            keywords: ["new", "snapshot", "record", "save current"]),
+        .init(
+            group: .docksDockWidgets, "DockWidgets",
+            keywords: ["third-party", "install", "plugin", "swift", "widget library", "consent"])
     ]
 
     private static let clipboard: [SettingsSearchEntry] = [
@@ -613,7 +775,10 @@ enum SettingsSearchCatalog {
             keywords: ["events", "privacy", "grant", "eventkit"]),
         .init(
             .permissionsReminders, "Reminders",
-            keywords: ["apple reminders", "privacy", "grant", "eventkit", "to-do"])
+            keywords: ["apple reminders", "privacy", "grant", "eventkit", "to-do"]),
+        .init(
+            .permissionsMicrophone, "Microphone",
+            keywords: ["dictation", "recording", "privacy", "grant"])
     ]
 
     private static let backup: [SettingsSearchEntry] = [

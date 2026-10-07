@@ -51,6 +51,12 @@ extension SettingsAnchor {
     static let quickActionsModel = Self(tab: .quickActions, title: "Model")
     static let quickActionsTranslate = Self(tab: .quickActions, title: "Translate")
 
+    static let dictationDictation = Self(tab: .dictation, title: "Dictation")
+    static let dictationCommands = Self(tab: .dictation, title: "Commands")
+    static let dictationModel = Self(tab: .dictation, title: "Model")
+    static let dictationMemory = Self(tab: .dictation, title: "Memory")
+    static let dictationOutput = Self(tab: .dictation, title: "Output")
+
     static let fileSearchFileSearch = Self(tab: .fileSearch, title: "File Search")
     static let fileSearchCommands = Self(tab: .fileSearch, title: "Commands")
     static let fileSearchSearchScopes = Self(tab: .fileSearch, title: "Search Scopes")
@@ -74,6 +80,24 @@ extension SettingsAnchor {
         tab: .windowManagement, title: "Layout Commands")
     static let windowManagementOptions = Self(tab: .windowManagement, title: "Options")
     static let windowManagementCustomSizes = Self(tab: .windowManagement, title: "Custom Sizes")
+
+    static let presentationPresentation = Self(tab: .presentation, title: "Presentation Mode")
+    static let presentationWindows = Self(tab: .presentation, title: "Windows")
+    static let presentationDisplays = Self(tab: .presentation, title: "Display Resolution")
+    static let presentationShortcuts = Self(tab: .presentation, title: "Shortcuts")
+    static let presentationCommands = Self(tab: .presentation, title: "Commands")
+
+    static let docksDocks = Self(tab: .docks, title: "Docks")
+    static let docksCommands = Self(tab: .docks, title: "Commands")
+    static let docksCustomDocks = Self(tab: .docks, title: "Custom Docks")
+    static let docksPlacement = Self(tab: .docks, title: "Placement")
+    static let docksAppearance = Self(tab: .docks, title: "Appearance")
+    static let docksContent = Self(tab: .docks, title: "Content")
+    static let docksLayouts = Self(tab: .docks, title: "Layouts")
+    static let docksItems = Self(tab: .docks, title: "Layout Items")
+    static let docksNativeLayouts = Self(tab: .docks, title: "macOS Dock Layouts")
+    static let docksSetups = Self(tab: .docks, title: "Setups")
+    static let docksDockWidgets = Self(tab: .docks, title: "DockWidgets")
 
     static let clipboardClipboard = Self(tab: .clipboard, title: "Clipboard")
     static let clipboardCommands = Self(tab: .clipboard, title: "Commands")
@@ -104,6 +128,7 @@ extension SettingsAnchor {
     static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
     static let permissionsCalendars = Self(tab: .permissions, title: "Calendars")
     static let permissionsReminders = Self(tab: .permissions, title: "Reminders")
+    static let permissionsMicrophone = Self(tab: .permissions, title: "Microphone")
 
     static let backupExport = Self(tab: .backup, title: "Export")
     static let backupImport = Self(tab: .backup, title: "Import")

@@ -271,9 +271,42 @@ run fallback-test          Onecast/Features/Launcher/Model/Fallback.swift \
                            Onecast/Features/Snippets/Model/Snippet.swift \
                            Onecast/Features/Intent/Model/*.swift
 run intent-test            Onecast/Features/Intent/Model/*.swift
+run dictation-test         Onecast/Features/Dictation/Model/DictationModel.swift Onecast/Features/Dictation/Model/DictationIdleRelease.swift Onecast/Features/Dictation/Model/DictationTextFormatter.swift \
+                           Onecast/Features/Dictation/Model/DictationLiveTranscript.swift
+run dictation-field-test   Onecast/Features/Dictation/Model/DictationModel.swift \
+                           Onecast/Features/Dictation/Model/DictationMode.swift \
+                           Onecast/Features/Dictation/Model/DictationDestination.swift \
+                           Onecast/Features/Dictation/Model/DictationTextFormatter.swift \
+                           Onecast/Features/Dictation/Model/DictationLiveTranscript.swift \
+                           Onecast/Features/Dictation/Model/DictationAudioChunks.swift \
+                           Onecast/Features/Dictation/Service/DictationWire.swift \
+                           Onecast/Features/Dictation/Service/DictationCoordinator.swift \
+                           Onecast/Features/Dictation/Service/DictationInsertionContext.swift \
+                           Onecast/Features/AI/UI/ChatComposerTextView.swift \
+                           Onecast/Features/TextInjection/Service/*.swift \
+                           Onecast/Features/Snippets/Model/*.swift \
+                           Onecast/Platform/AccessibilityText.swift
+run dictation-volume-test  Onecast/Features/Dictation/Model/DictationVolumeSnapshot.swift \
+                           Onecast/Features/Dictation/Service/DictationAudioDucker.swift \
+                           Onecast/Platform/AppPaths.swift
+run index -O dictation-performance Onecast/Platform/ProcessExit.swift \
+                           Onecast/Features/Dictation/Model/DictationModel.swift \
+                           Onecast/Features/Dictation/Service/DictationWire.swift
+run dictation-inference-test Onecast/Features/Dictation/Model/DictationAudioChunks.swift \
+    Onecast/Features/Dictation/Service/DictationSpectrum.swift \
+    Onecast/Features/Dictation/Helper/DictationTensor.swift Onecast/Features/Dictation/Helper/DictationTokenizer.swift \
+    Onecast/Features/Dictation/Helper/DictationMel.swift
+run dictation-worker-test  Onecast/Features/Dictation/Model/DictationModel.swift \
+                           Onecast/Features/Dictation/Model/DictationIdleRelease.swift \
+                           Onecast/Features/Dictation/Service/DictationWire.swift \
+                           Onecast/Features/Dictation/Service/DictationWorker.swift \
+                           Onecast/Features/Dictation/Service/DictationModelStore.swift \
+                           Onecast/Features/Dictation/Service/DictationModelDownloader.swift \
+                           Onecast/Platform/ProcessExit.swift Onecast/Platform/AppPaths.swift
 run hotkey-test            Onecast/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Onecast/Features/HotKeys/Model/ModifierKey.swift \
+                           Onecast/Features/HotKeys/Model/ModifierKeyDetector.swift \
                            Onecast/Features/HotKeys/Model/DoubleTapDetector.swift \
-                           Onecast/Features/HotKeys/Model/GlobeTapDetector.swift \
                            Onecast/Features/HotKeys/Model/HotKeyBinding.swift \
                            Onecast/Features/HotKeys/Model/HotKeySpelling.swift \
                            Onecast/Features/HotKeys/Model/HyperKey.swift \
@@ -324,14 +357,18 @@ run ext-icon-test          Onecast/Platform/Appearance.swift \
                            Onecast/Features/Clipboard/Model/ColorValue.swift \
                            Onecast/Features/Clipboard/Model/ColorSpaces.swift
 run system-action-test     Onecast/Features/SystemActions/Model/SystemAction.swift
+run microphone-mute-test   Onecast/Features/SystemActions/Service/SystemActionFailure.swift \
+                           Onecast/Features/SystemActions/Service/SystemActionRunner+Microphone.swift
 run volume-test            Onecast/Features/SystemActions/Model/VolumeLevel.swift
 run window-command-test    Onecast/Features/WindowManagement/Model/WindowCommand.swift \
                            Onecast/Features/WindowManagement/Model/WindowCycle.swift \
                            Onecast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Onecast/Features/WindowManagement/Model/WindowActionMemory.swift
+                           Onecast/Features/WindowManagement/Model/WindowActionMemory.swift \
+                           Onecast/Features/WindowManagement/Model/DockInsets.swift
 run window-preset-test     Onecast/Features/WindowManagement/Model/WindowCommand.swift \
                            Onecast/Features/WindowManagement/Model/WindowShortcutPreset.swift \
                            Onecast/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Onecast/Features/HotKeys/Model/ModifierKey.swift \
                            Onecast/Features/HotKeys/Model/HotKeyBinding.swift \
                            Onecast/Features/HotKeys/Model/HyperKey.swift \
                            Onecast/Platform/ASCIIKeyboardLayout.swift \
@@ -509,7 +546,11 @@ run settings-history-test  Onecast/Features/Settings/SettingsTab.swift \
                            $L/SearchRelevance.swift
 run updates-test           Onecast/Features/Updates/Model/*.swift \
                            Onecast/Features/Updates/Service/BundleSignature.swift
+run update-check-test      Onecast/Features/Updates/Model/*.swift \
+                           Onecast/Features/Updates/Service/UpdateCheckStore.swift \
+                           Onecast/Platform/AppPaths.swift
 run support-test           Onecast/Features/Support/Model/*.swift
+run presentation-test      Onecast/Features/Presentation/Model/*.swift
 run scheduler-test         Onecast/Features/Notifications/Model/NotificationSpec.swift \
                            Onecast/Features/Notifications/Model/NotificationContrast.swift \
                            Onecast/Features/Scheduler/Model/*.swift
@@ -631,7 +672,41 @@ run assistant-store-test   Onecast/Features/Settings/AppSettingsKey.swift \
                            Onecast/Features/AI/Service/AssistantStore.swift \
                            Onecast/Features/AI/Service/SkillStore.swift
 run plugin-catalog-test    Onecast/Platform/AppPaths.swift \
+                           Onecast/Features/Plugins/Model/PluginPreference.swift \
                            Onecast/Features/Plugins/Service/PluginCatalog.swift
+run docks-test             Onecast/Features/Docks/Model/DockModels.swift \
+                           Onecast/Features/Docks/Model/DockGeometry.swift \
+                           Onecast/Features/Docks/Model/DockSlots.swift \
+                           Onecast/Features/Docks/Model/DockStore.swift \
+                           Onecast/Features/Docks/Model/DockURL.swift \
+                           Onecast/Features/Docks/Model/DockEntryID.swift
+run dock-widgets-productivity-test \
+                           Onecast/Features/Calendar/Model/*.swift \
+                           Onecast/Features/Docks/Model/Widgets/Productivity*.swift
+run native-dock-test       Onecast/Features/Docks/Model/DockModels.swift \
+                           Onecast/Features/Docks/Model/NativeDockError.swift \
+                           Onecast/Features/Docks/Model/NativeDockHidingPlan.swift \
+                           Onecast/Features/Docks/Model/NativeDockPlist.swift
+run dockwidget-catalog-test Onecast/Platform/AppPaths.swift \
+                           Onecast/Features/Plugins/Model/PluginPreference.swift \
+                           Onecast/Features/Plugins/Service/PluginCatalog.swift \
+                           Onecast/Features/Docks/Model/DockModels.swift \
+                           Onecast/Features/Docks/Model/DockWidgetManifest.swift \
+                           Onecast/Features/Docks/Service/DockWidgetCatalog.swift
+run dock-widgets-time-test Onecast/Features/Calculator/Model/*.swift \
+                           Onecast/Features/Scheduler/Model/NaturalDateParser.swift \
+                           Onecast/Features/Docks/Model/Widgets/Time*.swift
+run dock-strip-layout-test Onecast/Features/Docks/Model/DockModels.swift \
+                           Onecast/Features/Docks/Model/DockGeometry.swift \
+                           Onecast/Features/Docks/Model/DockSlots.swift \
+                           Onecast/Features/Docks/Model/DockStripLayout.swift \
+                           Onecast/Features/Docks/Model/DockPopupPlacement.swift
+run dock-badges-test       Onecast/Features/Docks/Model/DockBadges.swift
+run dock-widgets-system-test Onecast/Features/Docks/Model/Widgets/System*.swift
+run dock-widgets-personal-test Onecast/Features/Docks/Model/Widgets/Personal*.swift \
+                           Onecast/Features/Docks/Service/Widgets/PersonalHydrationHistoryFile.swift \
+                           Onecast/Features/Docks/Service/Widgets/PersonalAIUsageScanner.swift \
+                           Tests/dock-widgets-personal/*.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"

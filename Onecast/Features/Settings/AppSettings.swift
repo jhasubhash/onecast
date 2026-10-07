@@ -166,6 +166,13 @@ final class AppSettings {
         didSet { defaults.set(showInMenuBar, forKey: Key.showInMenuBar.rawValue) }
     }
 
+    var automaticallyCheckForUpdates: Bool {
+        didSet {
+            defaults.set(
+                automaticallyCheckForUpdates, forKey: Key.automaticallyCheckForUpdates.rawValue)
+        }
+    }
+
     /// The physical key remapped to the Hyper chord; `HyperKeyTap` reacts via its observer.
     var hyperKey: HyperKeyPhysicalKey {
         didSet { defaults.set(hyperKey.rawValue, forKey: Key.hyperKey.rawValue) }
@@ -214,16 +221,7 @@ final class AppSettings {
 
     /// Scales the palette and its floating siblings only. Read through `InterfaceSize.metrics`.
     var interfaceSize: InterfaceSize {
-        didSet {
-            defaults.set(interfaceSize.rawValue, forKey: Key.interfaceSize.rawValue)
-            let shift = Double(
-                (oldValue.metrics.size.panelWidth - interfaceSize.metrics.size.panelWidth) / 2)
-            if shift != 0 {
-                palettePositions = palettePositions.mapValues { offset in
-                    offset.count == 2 ? [offset[0] + shift, offset[1]] : offset
-                }
-            }
-        }
+        didSet { defaults.set(interfaceSize.rawValue, forKey: Key.interfaceSize.rawValue) }
     }
 
     /// Summon the launcher as a slim search bar that expands into the full list on typing.
@@ -360,6 +358,45 @@ final class AppSettings {
         didSet { defaults.set(notesFolder, forKey: Key.notesFolder.rawValue) }
     }
 
+    var dictationEnabled: Bool {
+        didSet { defaults.set(dictationEnabled, forKey: Key.dictationEnabled.rawValue) }
+    }
+
+    var dictationMode: DictationMode {
+        didSet { defaults.set(dictationMode.rawValue, forKey: Key.dictationMode.rawValue) }
+    }
+
+    var dictationModel: DictationModel {
+        didSet { defaults.set(dictationModel.rawValue, forKey: Key.dictationModel.rawValue) }
+    }
+
+    /// Nil lets macOS follow the system input device as it changes.
+    var dictationMicrophone: String? {
+        didSet { defaults.set(dictationMicrophone, forKey: Key.dictationMicrophone.rawValue) }
+    }
+
+    var dictationDestination: DictationDestination {
+        didSet { defaults.set(dictationDestination.rawValue, forKey: Key.dictationDestination.rawValue) }
+    }
+
+    var dictationAdaptsCapitalization: Bool {
+        didSet {
+            defaults.set(dictationAdaptsCapitalization, forKey: Key.dictationAdaptsCapitalization.rawValue)
+        }
+    }
+
+    var dictationTypesWhileSpeaking: Bool {
+        didSet { defaults.set(dictationTypesWhileSpeaking, forKey: Key.dictationTypesWhileSpeaking.rawValue) }
+    }
+
+    var dictationIdleRelease: DictationIdleRelease {
+        didSet { defaults.set(dictationIdleRelease.rawValue, forKey: Key.dictationIdleRelease.rawValue) }
+    }
+
+    var dictationLanguage: String? {
+        didSet { defaults.set(dictationLanguage, forKey: Key.dictationLanguage.rawValue) }
+    }
+
     /// Off by default: connecting a server is consent to run code Onecast did not write.
     var mcpEnabled: Bool {
         didSet { defaults.set(mcpEnabled, forKey: Key.mcpEnabled.rawValue) }
@@ -403,6 +440,76 @@ final class AppSettings {
             defaults.set(
                 schedulerReminderApps.map(\.rawValue).sorted(),
                 forKey: Key.schedulerReminderApps.rawValue)
+        }
+    }
+
+    /// On out of the box: it only acts when the user starts a presentation, so there is no consent.
+    var presentationEnabled: Bool {
+        didSet { defaults.set(presentationEnabled, forKey: Key.presentationEnabled.rawValue) }
+    }
+
+    var presentationShowInLauncher: Bool {
+        didSet {
+            defaults.set(
+                presentationShowInLauncher, forKey: Key.presentationShowInLauncher.rawValue)
+        }
+    }
+
+    var presentationWindowSize: PresentationWindowSize {
+        didSet {
+            defaults.set(
+                presentationWindowSize.rawValue, forKey: Key.presentationWindowSize.rawValue)
+        }
+    }
+
+    /// Clamped on read, so a hand-edited value cannot size the presented window to nothing.
+    var presentationMarginPercent: Int {
+        didSet {
+            defaults.set(presentationMarginPercent, forKey: Key.presentationMarginPercent.rawValue)
+        }
+    }
+
+    var presentationOtherApps: PresentationOtherApps {
+        didSet {
+            defaults.set(presentationOtherApps.rawValue, forKey: Key.presentationOtherApps.rawValue)
+        }
+    }
+
+    var presentationAppSwitch: PresentationAppSwitch {
+        didSet {
+            defaults.set(presentationAppSwitch.rawValue, forKey: Key.presentationAppSwitch.rawValue)
+        }
+    }
+
+    var presentationRestoresWindows: Bool {
+        didSet {
+            defaults.set(
+                presentationRestoresWindows, forKey: Key.presentationRestoresWindows.rawValue)
+        }
+    }
+
+    /// Bundle IDs Presentation Mode never presents, hides, minimizes or resizes.
+    var presentationIgnoredApps: [String] {
+        didSet {
+            defaults.set(presentationIgnoredApps, forKey: Key.presentationIgnoredApps.rawValue)
+        }
+    }
+
+    /// The display mode to present in, per display; names this Mac's displays, so no file key.
+    var presentationResolutions: [String: String] {
+        didSet { defaults.set(presentationResolutions, forKey: Key.presentationResolutions.rawValue) }
+    }
+
+    /// Apple Shortcut names; empty runs nothing.
+    var presentationStartShortcut: String {
+        didSet {
+            defaults.set(presentationStartShortcut, forKey: Key.presentationStartShortcut.rawValue)
+        }
+    }
+
+    var presentationEndShortcut: String {
+        didSet {
+            defaults.set(presentationEndShortcut, forKey: Key.presentationEndShortcut.rawValue)
         }
     }
 
@@ -469,6 +576,16 @@ final class AppSettings {
         didSet {
             defaults.set(pluginsShowInLauncher, forKey: Key.pluginsShowInLauncher.rawValue)
         }
+    }
+
+    /// Custom docks on screen; off until asked for, since a dock can take over the macOS Dock.
+    var docksEnabled: Bool {
+        didSet { defaults.set(docksEnabled, forKey: Key.docksEnabled.rawValue) }
+    }
+
+    /// Consent to load third-party DockWidgets, native code with the app's full privileges.
+    var dockWidgetsEnabled: Bool {
+        didSet { defaults.set(dockWidgetsEnabled, forKey: Key.dockWidgetsEnabled.rawValue) }
     }
 
     /// Only an install from GitHub needs one — the store serves extensions already built.
@@ -650,7 +767,7 @@ final class AppSettings {
     }
 
     init() {
-        // The only feature switch that defaults on, so absence has to outrank a stored `false`.
+        // A feature switch that defaults on: absence has to outrank a stored `false`.
         clipboardEnabled =
             defaults.object(forKey: Key.clipboardEnabled.rawValue) == nil
             || defaults.bool(forKey: Key.clipboardEnabled.rawValue)
@@ -670,6 +787,9 @@ final class AppSettings {
         showInMenuBar =
             defaults.object(forKey: Key.showInMenuBar.rawValue) == nil
             || defaults.bool(forKey: Key.showInMenuBar.rawValue)
+        automaticallyCheckForUpdates =
+            defaults.object(forKey: Key.automaticallyCheckForUpdates.rawValue) == nil
+            || defaults.bool(forKey: Key.automaticallyCheckForUpdates.rawValue)
         hyperKey =
             defaults.string(forKey: Key.hyperKey.rawValue).flatMap(HyperKeyPhysicalKey.init)
             ?? .none
@@ -744,6 +864,28 @@ final class AppSettings {
             defaults.stringArray(forKey: Key.fileSearchIgnorePatterns.rawValue) ?? []
         notesEnabled = defaults.bool(forKey: Key.notesEnabled.rawValue)
         notesFolder = defaults.string(forKey: Key.notesFolder.rawValue)
+        dictationEnabled = defaults.bool(forKey: Key.dictationEnabled.rawValue)
+        dictationMode =
+            defaults.string(forKey: Key.dictationMode.rawValue)
+            .flatMap(DictationMode.init) ?? .toggle
+        dictationModel =
+            defaults.string(forKey: Key.dictationModel.rawValue)
+            .flatMap(DictationModel.init) ?? .redux
+        dictationMicrophone = defaults.string(forKey: Key.dictationMicrophone.rawValue)
+        dictationDestination =
+            defaults.string(forKey: Key.dictationDestination.rawValue)
+            .flatMap(DictationDestination.init) ?? .paste
+        dictationAdaptsCapitalization =
+            defaults.object(forKey: Key.dictationAdaptsCapitalization.rawValue) == nil
+            || defaults.bool(forKey: Key.dictationAdaptsCapitalization.rawValue)
+        dictationTypesWhileSpeaking = defaults.bool(forKey: Key.dictationTypesWhileSpeaking.rawValue)
+        dictationIdleRelease =
+            defaults.object(forKey: Key.dictationIdleRelease.rawValue)
+            .flatMap { $0 as? Int }
+            .flatMap(DictationIdleRelease.init(rawValue:)) ?? .oneMinute
+        dictationLanguage =
+            defaults.string(forKey: Key.dictationLanguage.rawValue)
+            .flatMap(DictationLanguage.init(rawValue:))?.rawValue
         aiEnabled = defaults.bool(forKey: Key.aiEnabled.rawValue)
         mcpEnabled = defaults.bool(forKey: Key.mcpEnabled.rawValue)
         customCommandsEnabled = defaults.bool(forKey: Key.customCommandsEnabled.rawValue)
@@ -769,6 +911,8 @@ final class AppSettings {
         pluginsShowInLauncher =
             defaults.object(forKey: Key.pluginsShowInLauncher.rawValue) == nil
             || defaults.bool(forKey: Key.pluginsShowInLauncher.rawValue)
+        docksEnabled = defaults.bool(forKey: Key.docksEnabled.rawValue)
+        dockWidgetsEnabled = defaults.bool(forKey: Key.dockWidgetsEnabled.rawValue)
         extensionPackageManager =
             defaults.string(forKey: Key.extensionPackageManager.rawValue)
             .flatMap(ExtensionPackageManager.init(rawValue:)) ?? .automatic
@@ -851,6 +995,36 @@ final class AppSettings {
         schedulerReminderApps = Set(
             (defaults.stringArray(forKey: Key.schedulerReminderApps.rawValue) ?? [])
                 .compactMap(ReminderApp.init(rawValue:)))
+        presentationEnabled =
+            defaults.object(forKey: Key.presentationEnabled.rawValue) == nil
+            || defaults.bool(forKey: Key.presentationEnabled.rawValue)
+        presentationShowInLauncher =
+            defaults.object(forKey: Key.presentationShowInLauncher.rawValue) == nil
+            || defaults.bool(forKey: Key.presentationShowInLauncher.rawValue)
+        presentationWindowSize =
+            defaults.string(forKey: Key.presentationWindowSize.rawValue)
+            .flatMap(PresentationWindowSize.init) ?? .margin
+        presentationMarginPercent =
+            (defaults.object(forKey: Key.presentationMarginPercent.rawValue) as? Int)
+            .map(PresentationMargin.clamped) ?? PresentationMargin.defaultPercent
+        presentationOtherApps =
+            defaults.string(forKey: Key.presentationOtherApps.rawValue)
+            .flatMap(PresentationOtherApps.init) ?? .hide
+        presentationAppSwitch =
+            defaults.string(forKey: Key.presentationAppSwitch.rawValue)
+            .flatMap(PresentationAppSwitch.init) ?? .replace
+        presentationRestoresWindows =
+            defaults.object(forKey: Key.presentationRestoresWindows.rawValue) == nil
+            || defaults.bool(forKey: Key.presentationRestoresWindows.rawValue)
+        // Unset seeds the meeting apps; a stored empty array is a deliberately cleared list.
+        presentationIgnoredApps =
+            defaults.stringArray(forKey: Key.presentationIgnoredApps.rawValue)
+            ?? PresentationIgnoredApps.defaults
+        presentationResolutions =
+            defaults.dictionary(forKey: Key.presentationResolutions.rawValue)
+            as? [String: String] ?? [:]
+        presentationStartShortcut = defaults.string(forKey: Key.presentationStartShortcut.rawValue) ?? ""
+        presentationEndShortcut = defaults.string(forKey: Key.presentationEndShortcut.rawValue) ?? ""
         settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
     }
 }

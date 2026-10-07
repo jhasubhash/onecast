@@ -1,9 +1,13 @@
 import AppKit
+import OnecastPluginKit
 import SwiftUI
 
-/// Settings › Plugins: the master switch, a row per installed plugin, and where they live on disk.
+/// Settings › Plugins: the master switch, a row per installed plugin (with the settings its manifest
+/// declares), and where they live on disk.
 struct PluginsSettingsView: View {
     @Environment(AppCore.self) private var core
+    /// The plugin whose settings are open; one at a time, as Settings › Extensions does it.
+    @State private var expanded: String?
 
     var body: some View {
         @Bindable var settings = core.settings
@@ -32,7 +36,9 @@ struct PluginsSettingsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(core.plugins.installed) { install in
-                        PluginRowView(install: install)
+                        PluginRowView(
+                            install: install, isExpanded: expanded == install.id,
+                            onToggle: { expanded = expanded == install.id ? nil : install.id })
                     }
                 }
                 Button("Import Plugin…") {
@@ -49,11 +55,30 @@ struct PluginsSettingsView: View {
     }
 }
 
+/// A plugin's summary row; when its manifest declares preferences, Settings opens them below it.
 private struct PluginRowView: View {
     @Environment(AppCore.self) private var core
     let install: PluginInstall
+    let isExpanded: Bool
+    let onToggle: () -> Void
+
+    private var preferences: [PluginPreference] { install.manifest.preferences ?? [] }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
+            summary
+            if isExpanded {
+                ForEach(preferences, id: \.name) { preference in
+                    PreferenceRow(
+                        preference: preference,
+                        key: { PluginPreferences.key(pluginID: install.manifest.identifier, name: $0) })
+                }
+                .padding(.leading, 20 + Theme.Spacing.sm)
+            }
+        }
+    }
+
+    private var summary: some View {
         HStack {
             Image(systemName: install.manifest.icon ?? "puzzlepiece.extension")
                 .frame(width: 20)
@@ -66,6 +91,18 @@ private struct PluginRowView: View {
                 }
             }
             Spacer()
+            if !preferences.isEmpty {
+                // A real button: in a grouped Form, a tap gesture on the row never receives the click.
+                Button(action: onToggle) {
+                    HStack(spacing: Theme.Spacing.xs) {
+                        Text("Settings")
+                        Image(systemName: "chevron.down")
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                }
+                .accessibilityLabel(
+                    isExpanded ? "Hide \(install.manifest.name) settings" : "\(install.manifest.name) settings")
+            }
             Button("Reveal") {
                 NSWorkspace.shared.activateFileViewerSelecting([install.directory])
             }

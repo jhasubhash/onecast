@@ -30,6 +30,7 @@ enum SettingsFileSchema {
 
         switch key {
         case .showInMenuBar: return bind(settings, \.showInMenuBar)
+        case .automaticallyCheckForUpdates: return bind(settings, \.automaticallyCheckForUpdates)
         case .popToRootTimeout: return bind(settings, \.popToRootTimeout)
         case .escapeKeyBehavior: return bind(settings, \.escapeKeyBehavior)
         case .autoSwitchInputSource: return bind(settings, \.autoSwitchInputSourceID)
@@ -80,6 +81,18 @@ enum SettingsFileSchema {
         case .fileSearchIgnorePatterns: return bind(settings, \.fileSearchIgnorePatterns)
         case .notesEnabled: return bind(settings, \.notesEnabled)
         case .notesFolder: return bind(settings, \.notesFolder, accept: folder)
+        case .dictationMode: return bind(settings, \.dictationMode)
+        case .dictationModel: return bind(settings, \.dictationModel)
+        case .dictationMicrophone: return bind(settings, \.dictationMicrophone)
+        case .dictationDestination: return bind(settings, \.dictationDestination)
+        case .dictationAdaptsCapitalization: return bind(settings, \.dictationAdaptsCapitalization)
+        case .dictationTypesWhileSpeaking: return bind(settings, \.dictationTypesWhileSpeaking)
+        case .dictationIdleRelease: return bind(settings, \.dictationIdleRelease)
+        case .dictationLanguage:
+            return bind(settings, \.dictationLanguage) { language in
+                guard let language else { return .some(nil) }
+                return DictationLanguage(rawValue: language) == nil ? nil : .some(language)
+            }
         case .snippetsShowInLauncher: return bind(settings, \.snippetsShowInLauncher)
         case .snippetsFolder: return bind(settings, \.snippetsFolder, accept: folder)
         case .navigationEnabled: return bind(settings, \.navigationEnabled)
@@ -97,6 +110,19 @@ enum SettingsFileSchema {
         case .windowShortcuts: return windowManagement.commandShortcutsBinding(for: key)
         case .customWindowSizes: return windowManagement.customSizesBinding(for: key)
         case .windowLayouts: return windowManagement.layoutsBinding(for: key)
+        case .presentationEnabled: return bind(settings, \.presentationEnabled)
+        case .presentationShowInLauncher: return bind(settings, \.presentationShowInLauncher)
+        case .presentationWindowSize: return bind(settings, \.presentationWindowSize)
+        case .presentationMarginPercent:
+            return bind(settings, \.presentationMarginPercent) {
+                PresentationMargin.range.contains($0) ? $0 : nil
+            }
+        case .presentationOtherApps: return bind(settings, \.presentationOtherApps)
+        case .presentationAppSwitch: return bind(settings, \.presentationAppSwitch)
+        case .presentationRestoresWindows: return bind(settings, \.presentationRestoresWindows)
+        case .presentationIgnoredApps: return bind(settings, \.presentationIgnoredApps)
+        case .presentationStartShortcut: return bind(settings, \.presentationStartShortcut)
+        case .presentationEndShortcut: return bind(settings, \.presentationEndShortcut)
         case .clipboardEnabled: return bind(settings, \.clipboardEnabled)
         case .clipboardRetention: return bind(settings, \.clipboardRetention)
         case .clipboardDefaultAction: return bind(settings, \.clipboardDefaultAction)
@@ -141,7 +167,14 @@ extension WindowCycle: SettingsFileRawValue {}
 extension ClipboardDefaultAction: SettingsFileRawValue {}
 extension EmojiSkinTone: SettingsFileRawValue {}
 extension EmojiGridColumns: SettingsFileRawValue {}
+extension DictationModel: SettingsFileRawValue {}
+extension DictationMode: SettingsFileRawValue {}
+extension DictationDestination: SettingsFileRawValue {}
+extension DictationIdleRelease: SettingsFileRawValue {}
 extension JoinWindow: SettingsFileRawValue {}
+extension PresentationWindowSize: SettingsFileRawValue {}
+extension PresentationOtherApps: SettingsFileRawValue {}
+extension PresentationAppSwitch: SettingsFileRawValue {}
 
 extension ClipboardRetention: SettingsFileToken {
     var settingsToken: SettingsFileJSON {

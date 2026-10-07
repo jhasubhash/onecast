@@ -6,6 +6,23 @@ import Foundation
 final class HotKeyManager {
     var onTogglePalette: (() -> Void)?
     var onToggleAIBar: (() -> Void)?
+    var onDictationPressed: (() -> Void)?
+    var onDictationReleased: (() -> Void)?
+    var onDictationCancelled: (() -> Void)?
+    var dictationEnabled = false {
+        didSet {
+            guard dictationEnabled != oldValue else { return }
+            if !dictationEnabled { onDictationCancelled?() }
+            syncModifierTaps()
+        }
+    }
+    var dictationHoldToTalk = false {
+        didSet {
+            guard dictationHoldToTalk != oldValue else { return }
+            onDictationCancelled?()
+            syncModifierTaps()
+        }
+    }
     /// The launcher's own command funnel, so a shortcut and a palette row run the same thing.
     var onRunCommand: ((CommandID) -> Void)?
     var onRunCustomCommand: ((UUID) -> Void)?
@@ -21,6 +38,8 @@ final class HotKeyManager {
     var onRunExtensionCommand: ((String) -> Void)?
     var onRunPluginCommand: ((String) -> Void)?
     var onRunScheduledTask: ((UUID) -> Void)?
+    var onRunDockSetup: ((UUID) -> Void)?
+    var onToggleDockVisibility: ((UUID) -> Void)?
     /// Names what only the stores know; the fixed catalogs resolve here. Set in `AppCore.start()`.
     var displayName: ((HotKeyAction) -> String?)?
     /// Whether the action's launcher category is switched on. Set in `AppCore.start()`.
@@ -31,6 +50,7 @@ final class HotKeyManager {
         didSet {
             guard recordingAction != oldValue else { return }
             let recording = recordingAction != nil
+            if recording, dictationEnabled, dictationHoldToTalk { onDictationCancelled?() }
             center.isPaused = recording
             modifierTapMonitor.isPaused = recording
             if let recordingAction {
@@ -68,11 +88,13 @@ final class HotKeyManager {
     private let boundExtensionCommandKey = "boundExtensionCommandEntryIDs"
     private let boundPluginCommandKey = "boundPluginCommandEntryIDs"
     private let boundScheduledTaskKey = "boundScheduledTaskIDs"
+    private let boundDockSetupKey = "boundDockSetupIDs"
+    private let boundDockVisibilityKey = "boundDockVisibilityIDs"
 
     func start(
         customCommandIDs: Set<UUID>, quicklinkIDs: Set<UUID>, windowLayoutIDs: Set<UUID>,
         customWindowSizeIDs: Set<UUID>, quickActionIDs: Set<UUID>, assistantIDs: Set<UUID>,
-        scheduledTaskIDs: Set<UUID>
+        scheduledTaskIDs: Set<UUID>, dockSetupIDs: Set<UUID>, dockIDs: Set<UUID>
     ) {
         prune(key: boundCustomCommandKey, live: customCommandIDs) { .customCommand(id: $0) }
         prune(key: boundAssistantKey, live: assistantIDs) { .assistant(id: $0) }
@@ -83,6 +105,8 @@ final class HotKeyManager {
         }
         prune(key: boundQuickActionKey, live: quickActionIDs) { .quickAction(id: $0) }
         prune(key: boundScheduledTaskKey, live: scheduledTaskIDs) { .scheduledTask(id: $0) }
+        prune(key: boundDockSetupKey, live: dockSetupIDs) { .dockSetup($0) }
+        prune(key: boundDockVisibilityKey, live: dockIDs) { .dockVisibility($0) }
         // After the prunes, so a dropped record can't survive in memory this session.
         for action in candidateActions { bindings[action] = storedBinding(for: action) }
         revision &+= 1
@@ -94,6 +118,9 @@ final class HotKeyManager {
             guard let self, let action = modifierTaps[binding] else { return }
             perform(action)
         }
+        modifierTapMonitor.onHoldPressed = { [weak self] in self?.perform(.dictation) }
+        modifierTapMonitor.onHoldReleased = { [weak self] in self?.onDictationReleased?() }
+        modifierTapMonitor.onHoldCancelled = { [weak self] in self?.onDictationCancelled?() }
         modifierTapMonitor.start()
         syncModifierTaps()
     }
@@ -139,6 +166,12 @@ final class HotKeyManager {
     /// Scheduled-task UUIDs with a binding — its own namespace, pruned at start like the rest.
     var boundScheduledTaskIDs: [UUID] { boundIDs(key: boundScheduledTaskKey) }
 
+    /// Setup UUIDs with a binding; authored records, pruned at start and on a setup's deletion.
+    var boundDockSetupIDs: [UUID] { boundIDs(key: boundDockSetupKey) }
+
+    /// Custom-dock UUIDs with a show/hide binding, kept apart from the setups' own namespace.
+    var boundDockIDs: [UUID] { boundIDs(key: boundDockVisibilityKey) }
+
     /// Pruned by `AppleShortcutCoordinator` after a successful read, never here at launch.
     var boundAppleShortcutIDs: [UUID] { boundIDs(key: boundAppleShortcutKey) }
 
@@ -178,6 +211,7 @@ final class HotKeyManager {
 
     /// Persists or clears the binding and swaps live registration.
     func setBinding(_ binding: HotKeyBinding?, for action: HotKeyAction) {
+        if action == .dictation, binding != self.binding(for: action) { onDictationCancelled?() }
         let previous = bindings[action]
         if let binding,
             let data = try? encoder.encode(binding),
@@ -229,7 +263,11 @@ final class HotKeyManager {
             UserDefaults.standard.set(Array(set), forKey: boundPluginCommandKey)
         case .scheduledTask(let id):
             index(id, bound: binding != nil, key: boundScheduledTaskKey)
-        case .togglePalette, .toggleAIBar, .command, .systemAction, .windowCommand:
+        case .dockSetup(let id):
+            index(id, bound: binding != nil, key: boundDockSetupKey)
+        case .dockVisibility(let id):
+            index(id, bound: binding != nil, key: boundDockVisibilityKey)
+        case .togglePalette, .toggleAIBar, .dictation, .command, .systemAction, .windowCommand:
             break
         }
         candidateActionsCache = nil
@@ -252,11 +290,17 @@ final class HotKeyManager {
         }
     }
 
-    /// What else holds `binding`, or nil. Whole-binding comparison covers every kind alike.
+    /// A hold reserves its physical modifier across both tap gestures.
     func conflictOwner(of binding: HotKeyBinding, excluding action: HotKeyAction) -> String? {
-        for candidate in candidateActions
-        where candidate != action && self.binding(for: candidate) == binding {
-            return displayName(of: candidate)
+        for candidate in candidateActions where candidate != action {
+            guard let other = self.binding(for: candidate) else { continue }
+            let holdsModifier =
+                dictationHoldToTalk
+                && (action == .dictation && binding.holdKey != nil
+                    || candidate == .dictation && other.holdKey != nil)
+            if binding.conflicts(with: other, holdsModifier: holdsModifier) {
+                return displayName(of: candidate)
+            }
         }
         return nil
     }
@@ -278,6 +322,8 @@ final class HotKeyManager {
         actions += boundExtensionCommandEntryIDs.map { .extensionCommand(entryID: $0) }
         actions += boundPluginCommandEntryIDs.map { .pluginCommand(entryID: $0) }
         actions += boundScheduledTaskIDs.map { .scheduledTask(id: $0) }
+        actions += boundDockSetupIDs.map { .dockSetup($0) }
+        actions += boundDockIDs.map { .dockVisibility($0) }
         actions += SystemAction.ID.allCases.map { .systemAction(id: $0) }
         actions += WindowCommand.ID.allCases.map { .windowCommand(id: $0) }
         candidateActionsCache = actions
@@ -290,6 +336,8 @@ final class HotKeyManager {
             return "App Launcher"
         case .toggleAIBar:
             return "AI Chat Bar"
+        case .dictation:
+            return "Dictation"
         case .command(let id):
             return id.name
         case .app(let bundleID), .settingsPane(let bundleID):
@@ -320,25 +368,40 @@ final class HotKeyManager {
             return displayName?(action) ?? "Plugin Command"
         case .scheduledTask:
             return displayName?(action) ?? "Scheduled Task"
+        case .dockSetup:
+            return displayName?(action) ?? "Dock Setup"
+        case .dockVisibility:
+            return displayName?(action) ?? "Dock"
         }
     }
 
     /// Hands a combo to Carbon; a modifier-only binding has no per-action registration.
     private func register(_ action: HotKeyAction) {
         guard let shortcut = binding(for: action)?.shortcut else { return }
-        center.register(id: action.defaultsKey, shortcut: shortcut) { [weak self] in
-            self?.perform(action)
-        }
+        center.register(
+            id: action.defaultsKey, shortcut: shortcut,
+            onKeyDown: { [weak self] in self?.perform(action) },
+            onKeyUp: action == .dictation ? { [weak self] in self?.onDictationReleased?() } : nil)
     }
 
     /// Rebuilt wholesale, so the map can't drift from what is on disk.
     private func syncModifierTaps() {
         modifierTaps = [:]
+        let dictationBinding = binding(for: .dictation)
+        let holdKey = dictationHoldToTalk ? dictationBinding?.holdKey : nil
         for action in candidateActions {
             guard let binding = binding(for: action), binding.usesModifierTapMonitor else { continue }
+            if action == .dictation, !dictationEnabled { continue }
+            if action == .dictation, dictationHoldToTalk {
+                guard holdKey != nil, conflictOwner(of: binding, excluding: action) == nil else {
+                    continue
+                }
+            }
             modifierTaps[binding] = action
         }
-        modifierTapMonitor.update(bound: Set(modifierTaps.keys))
+        modifierTapMonitor.update(
+            bound: Set(modifierTaps.keys),
+            holdKey: dictationBinding.flatMap { modifierTaps[$0] == .dictation ? holdKey : nil })
     }
 
     private func perform(_ action: HotKeyAction) {
@@ -347,6 +410,7 @@ final class HotKeyManager {
         switch action {
         case .togglePalette: onTogglePalette?()
         case .toggleAIBar: onToggleAIBar?()
+        case .dictation: onDictationPressed?()
         case .command(let id): onRunCommand?(id)
         case .app(let bundleID): AppLauncher.toggle(bundleID: bundleID)
         case .settingsPane(let bundleID): AppLauncher.openSettingsPane(bundleID: bundleID)
@@ -363,6 +427,8 @@ final class HotKeyManager {
         case .extensionCommand(let entryID): onRunExtensionCommand?(entryID)
         case .pluginCommand(let entryID): onRunPluginCommand?(entryID)
         case .scheduledTask(let id): onRunScheduledTask?(id)
+        case .dockSetup(let id): onRunDockSetup?(id)
+        case .dockVisibility(let id): onToggleDockVisibility?(id)
         }
     }
 

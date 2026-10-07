@@ -1,7 +1,8 @@
 enum SettingsTab: CaseIterable, Identifiable {
     case general, applications, systemSettings, systemActions, commands, quicklinks, appleShortcuts,
-        fallbacks, ai, quickActions, fileSearch, notes, snippets, navigation, windowManagement, clipboard,
-        emoji, calendar, extensions, plugins, scheduler, permissions, backup, about
+        fallbacks, ai, quickActions, dictation, fileSearch, notes, snippets, navigation,
+        windowManagement, presentation, docks, clipboard, emoji, calendar, extensions, plugins,
+        scheduler, permissions, backup, about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -17,11 +18,14 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .fallbacks: return "Fallbacks"
         case .ai: return "AI"
         case .quickActions: return "Quick Actions"
+        case .dictation: return "Dictation"
         case .fileSearch: return "File Search"
         case .notes: return "Notes"
         case .snippets: return "Snippets"
         case .navigation: return "Navigation"
         case .windowManagement: return "Window Management"
+        case .presentation: return "Presentation"
+        case .docks: return "Docks"
         case .clipboard: return "Clipboard"
         case .emoji: return "Emoji & Symbols"
         case .calendar: return "Calendar"
@@ -46,11 +50,14 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .fallbacks: return "arrow.turn.down.right"
         case .ai: return "sparkles"
         case .quickActions: return "wand.and.sparkles"
+        case .dictation: return "waveform"
         case .fileSearch: return "doc.text.magnifyingglass"
         case .notes: return "text.page"
         case .snippets: return "curlybraces"
         case .navigation: return "arrow.left.arrow.right"
         case .windowManagement: return "macwindow"
+        case .presentation: return "rectangle.inset.filled.and.person.filled"
+        case .docks: return "dock.rectangle"
         case .clipboard: return "doc.on.clipboard"
         case .emoji: return "face.smiling"
         case .calendar: return "calendar"
@@ -89,8 +96,9 @@ enum SettingsSection: CaseIterable, Identifiable {
             ]
         case .features:
             return [
-                .ai, .quickActions, .fileSearch, .notes, .snippets, .navigation,
-                .windowManagement, .clipboard, .emoji, .calendar, .extensions, .plugins, .scheduler
+                .ai, .quickActions, .dictation, .fileSearch, .notes, .snippets, .navigation,
+                .windowManagement, .presentation, .docks, .clipboard, .emoji, .calendar, .extensions,
+                .plugins, .scheduler
             ]
         case .advanced: return [.backup, .about]
         }

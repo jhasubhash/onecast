@@ -30,6 +30,7 @@ open with an `## Invariants` section; read it before changing anything in that a
 [calculator](features/calculator.md) ·
 [calendar](features/calendar.md) ·
 [camera](features/camera.md) ·
+[dictation](features/dictation.md) ·
 [emoji](features/emoji.md) ·
 [file search](features/file-search.md) ·
 [menu search](features/menu-search.md) ·
@@ -41,6 +42,8 @@ open with an `## Invariants` section; read it before changing anything in that a
 [navigation](features/navigation.md) ·
 [window management](features/window-management.md) ·
 [window layouts](features/window-layouts.md) ·
+[presentation mode](features/presentation.md) ·
+[docks](features/docks.md) ·
 [scheduler](features/scheduler.md) ·
 [custom commands](features/custom-commands.md) ·
 [uninstall](features/uninstall.md) ·

@@ -22,6 +22,9 @@ final class AppCore {
         syntheticEventTag: Paster.onecastEventTag)
     let textInjector: TextInjector
     let hotKeys = HotKeyManager()
+    let dictationAudioDucker = DictationAudioDucker()
+    @ObservationIgnored private(set) lazy var dictationModels =
+        DictationModelStore(idleRelease: settings.dictationIdleRelease)
     let hyperKeyTap = HyperKeyTap()
     let windowMover = WindowMover()
     let spaceSwitcher = SpaceSwitcher()
@@ -56,6 +59,7 @@ final class AppCore {
     let notesStore: NotesStore
     let extensions: ExtensionManager
     let plugins = PluginManager()
+    let docks = DockStore()
     let chatHistory: ChatHistoryStore
     let aiChat: AIChatState
     let aiSettings = AISettingsStore(
@@ -80,6 +84,18 @@ final class AppCore {
         clipboardStore: clipboardStore, appIndex: appIndex, settings: settings,
         windowController: windowController, paletteCoordinator: paletteCoordinator,
         showMessage: { [unowned self] in self.showMessage($0) }, core: self)
+    @ObservationIgnored private(set) lazy var dictationCoordinator = DictationCoordinator(
+        settings: settings, hotKeys: hotKeys, models: dictationModels, injector: textInjector,
+        audioDucker: dictationAudioDucker,
+        confirmEnable: { [unowned self] in
+            await self.confirm(
+                title: "Enable Dictation?",
+                message: "Onecast needs microphone access for dictation and Accessibility to paste into "
+                    + "other apps. Audio is processed on this Mac.",
+                symbol: "waveform", confirmTitle: "Continue", tone: .neutral,
+                confirmRole: .standard)
+        },
+        showMessage: { [unowned self] in self.showMessage($0, tone: $1) })
     @ObservationIgnored private(set) lazy var quicklinkCoordinator = QuicklinkCoordinator(
         store: quicklinks, settings: settings,
         appIndex: appIndex, injector: textInjector, hotKeys: hotKeys, favorites: favorites,
@@ -110,6 +126,12 @@ final class AppCore {
         plugins: plugins, palette: palette, paletteCoordinator: paletteCoordinator,
         settingsCoordinator: settingsCoordinator, settings: settings, core: self)
     @ObservationIgnored private(set) lazy var pluginWindowController = PluginWindowController(
+        core: self)
+    @ObservationIgnored private(set) lazy var dockCoordinator = DockCoordinator(
+        store: docks, settings: settings, core: self)
+    @ObservationIgnored private(set) lazy var dockSwitchCoordinator = DockSwitchCoordinator(
+        store: docks, settings: settings, appIndex: appIndex, hotKeys: hotKeys,
+        favorites: favorites, visibility: visibility, ranking: launcherRanking, aliases: aliases,
         core: self)
     @ObservationIgnored private(set) lazy var windowCommandCoordinator = WindowCommandCoordinator(
         settings: settings, paletteCoordinator: paletteCoordinator, windowMover: windowMover,
@@ -196,6 +218,8 @@ final class AppCore {
         appIndex: appIndex)
     @ObservationIgnored private(set) lazy var schedulerEditorCoordinator =
         SchedulerEditorCoordinator(store: scheduledTasks, core: self)
+    @ObservationIgnored private(set) lazy var presentationCoordinator = PresentationCoordinator(
+        settings: settings, appIndex: appIndex, core: self)
     @ObservationIgnored private(set) lazy var computerUseBridge =
         AIToolBridge(ComputerUseTool.toolset(controller: computerController))
     @ObservationIgnored private(set) lazy var browserRelayBridge = AIToolBridge(
@@ -214,7 +238,7 @@ final class AppCore {
     /// Every confirmation, report and prompt; it also stops a held hotkey stacking them.
     @ObservationIgnored private lazy var dialogs = DialogController(settings: settings)
     private let healthTicker = HealthTicker()
-    @ObservationIgnored private let notificationPresenter = NotificationPresenter(
+    @ObservationIgnored let notificationPresenter = NotificationPresenter(
         screen: { NSScreen.primary })
 
     private init() {
@@ -250,6 +274,7 @@ final class AppCore {
             // Shorten AppKit's ~2–3s tooltip delay; registration domain, so a user default wins.
             UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 250])
             NSApp.setActivationPolicy(.accessory)
+            dictationAudioDucker.recover()
             applyAppearance()
             observeEffectiveAppearance()
             pinnedEmoji.onPersistenceFailure = { [weak self] in
@@ -262,6 +287,8 @@ final class AppCore {
             extensionCoordinator.applyEnabled()
             plugins.start(appIndex: appIndex)
             pluginCoordinator.applyEnabled()
+            dockCoordinator.start()
+            dockCoordinator.applyEnabled()
             fileSearchCoordinator.applyEnabled()
             windowSwitchCoordinator.applyEnabled()
             menuSearchCoordinator.applyEnabled()
@@ -318,7 +345,7 @@ final class AppCore {
             updateChecker.onUpdateAvailable = { [weak self] release in
                 self?.updateCoordinator.presentIfAvailable(release) ?? true
             }
-            updateChecker.start()
+            updateCoordinator.applyAutomaticChecking()
             supportReminders.onDue = { [weak self] in self?.supportCoordinator.presentIfDue() }
             supportReminders.start()
 
@@ -328,6 +355,11 @@ final class AppCore {
 
             hotKeys.onTogglePalette = { [weak self] in self?.paletteCoordinator.togglePalette() }
             hotKeys.onToggleAIBar = { [weak self] in self?.aiChatCoordinator.toggleBar() }
+            hotKeys.dictationEnabled = settings.dictationEnabled
+            hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
+            hotKeys.onDictationPressed = { [weak self] in self?.dictationCoordinator.pressed() }
+            hotKeys.onDictationReleased = { [weak self] in self?.dictationCoordinator.released() }
+            hotKeys.onDictationCancelled = { [weak self] in self?.dictationCoordinator.cancel() }
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
             hotKeys.onRunCustomCommand = { [weak self] id in
                 self?.customCommandCoordinator.runCustomCommand(id: id)
@@ -366,6 +398,12 @@ final class AppCore {
             hotKeys.onRunScheduledTask = { [weak self] id in
                 self?.schedulerCoordinator.runTask(id: id)
             }
+            hotKeys.onRunDockSetup = { [weak self] id in
+                self?.dockSwitchCoordinator.switchToSetup(id: id)
+            }
+            hotKeys.onToggleDockVisibility = { [weak self] id in
+                self?.dockSwitchCoordinator.toggleDock(id: id)
+            }
             extensions.onDidUninstall = { [weak self] entryIDs in
                 self?.extensionCoordinator.removeExtensionReferences(entryIDs: entryIDs)
             }
@@ -379,6 +417,7 @@ final class AppCore {
             hotKeys.displayName = { [weak self] action in self?.hotKeyDisplayName(for: action) }
             hotKeys.allowsAction = { [weak self] action in
                 guard let self, visibility.allowsHotKey(action) else { return false }
+                if action == .dictation { return settings.dictationEnabled }
                 // A disabled feature drops its commands from the launcher; their shortcuts go too.
                 guard case .command(let id) = action else { return true }
                 return appIndex.isCommandEnabled(id)
@@ -391,6 +430,7 @@ final class AppCore {
                 self?.systemActionCoordinator.presentSystemActionFailure(id: id, failure: failure)
             }
             schedulerCoordinator.applyEnabled()
+            presentationCoordinator.applyEnabled()
             hotKeys.start(
                 customCommandIDs: Set(customCommands.commands.map(\.id)),
                 quicklinkIDs: Set(quicklinks.quicklinks.map(\.id)),
@@ -398,7 +438,9 @@ final class AppCore {
                 customWindowSizeIDs: Set(customWindowSizes.sizes.map(\.id)),
                 quickActionIDs: Set(customQuickActions.actions.map(\.id)),
                 assistantIDs: Set(assistants.assistants.map(\.id)),
-                scheduledTaskIDs: Set(scheduledTasks.tasks.map(\.id)))
+                scheduledTaskIDs: Set(scheduledTasks.tasks.map(\.id)),
+                dockSetupIDs: Set(docks.configuration.setups.map(\.id)),
+                dockIDs: Set(docks.docks.map(\.id)))
             // Keeps running while Carbon pauses: the recorder needs its rewritten flags.
             hyperKeyTap.start(settings: settings)
 
@@ -449,6 +491,10 @@ final class AppCore {
         case .ignored:
             break
         }
+        if DockURL.claims(url) {
+            dockSwitchCoordinator.handle(url)
+            return
+        }
         guard ExtensionDeepLink.claims(url) else { return }
         guard let link = ExtensionDeepLink.parse(url: url) else {
             paletteCoordinator.showPalette(mode: .launcher, restoreAnyMode: true)
@@ -487,13 +533,24 @@ final class AppCore {
             return appIndex.apps.first { $0.kind == .plugin && $0.id == entryID }?.name
         case .scheduledTask(let id):
             return scheduledTasks.task(id: id)?.name
-        case .togglePalette, .toggleAIBar, .command, .systemAction, .windowCommand:
+        case .dockSetup(let id):
+            return docks.setup(id: id).map { "Switch to " + $0.name }
+        case .dockVisibility(let id):
+            return docks.dock(id: id).map { "Show/Hide " + $0.name }
+        case .togglePalette, .toggleAIBar, .dictation, .command, .systemAction, .windowCommand:
             return nil
         }
     }
 
     func flushNotesForTermination() async {
         await notesCoordinator.prepareForTermination()
+    }
+
+    func stopDictationForTermination() async {
+        if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
+        dictationAudioDucker.restoreImmediately()
+        await dictationAudioDucker.waitForTransition()
+        await dictationModels.stop()
     }
 
     /// Idempotent: both switches are tracked, and either one flipping re-runs the whole decision.
@@ -523,11 +580,14 @@ final class AppCore {
     }
 
     func prepareForTermination() {
+        if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         settingsFile?.flush()
         clipboardTextIndexer?.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
         hyperKeyTap.prepareForTermination()
         windowLayoutCoordinator.prepareForTermination()
+        dockCoordinator.prepareForTermination()
+        presentationCoordinator.prepareForTermination()
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
         snippetListener.stop()
@@ -609,6 +669,9 @@ final class AppCore {
 
     private func observeFeatureSwitches() {
         track(
+            { _ = $0.automaticallyCheckForUpdates },
+            reproject: { $0.updateCoordinator.applyAutomaticChecking() })
+        track(
             {
                 _ = $0.windowManagementEnabled
                 _ = $0.windowManagementShowInLauncher
@@ -658,6 +721,20 @@ final class AppCore {
             { _ = $0.aiAssistantsShowInLauncher },
             reproject: { $0.aiChatCoordinator.applyAssistantsPresence() })
         track(
+            { _ = $0.dictationIdleRelease },
+            reproject: {
+                $0.dictationModels.setIdleRelease($0.settings.dictationIdleRelease)
+            })
+        track(
+            {
+                _ = $0.dictationEnabled
+                _ = $0.dictationMode
+            },
+            reproject: {
+                $0.hotKeys.dictationHoldToTalk = $0.settings.dictationMode == .pushToTalk
+                $0.hotKeys.dictationEnabled = $0.settings.dictationEnabled
+            })
+        track(
             {
                 _ = $0.aiEnabled
                 _ = $0.mcpEnabled
@@ -698,6 +775,16 @@ final class AppCore {
                 _ = $0.schedulerEnabled
                 _ = $0.schedulerShowInLauncher
             }, reproject: { $0.schedulerCoordinator.applySchedulerEnabled() })
+        track(
+            {
+                _ = $0.presentationEnabled
+                _ = $0.presentationShowInLauncher
+            }, reproject: { $0.presentationCoordinator.applyEnabled() })
+        track(
+            {
+                _ = $0.presentationWindowSize
+                _ = $0.presentationMarginPercent
+            }, reproject: { $0.presentationCoordinator.refit() })
         track({ _ = $0.appearance }, reproject: { $0.applyAppearance() })
         track({ _ = $0.interfaceSize }, reproject: { $0.windowController.applyInterfaceSize() })
         // Settings panes did these on change; settings.json can change them with no pane open.
@@ -714,6 +801,11 @@ final class AppCore {
         track(
             { _ = $0.pluginsShowInLauncher },
             reproject: { $0.pluginCoordinator.applyPluginsLauncherPresence() })
+        track(
+            {
+                _ = $0.docksEnabled
+                _ = $0.dockWidgetsEnabled
+            }, reproject: { $0.dockCoordinator.applyEnabled() })
     }
 
     /// `.system` resolves to `nil`, so AppKit follows macOS with nothing polling.
