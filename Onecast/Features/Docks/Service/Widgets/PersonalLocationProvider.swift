@@ -92,25 +92,37 @@ final class PersonalLocationProvider {
     // MARK: The name
 
     private func place(at fix: Fix) async -> PersonalWeatherPlace {
-        let names = await cityAndCountry(at: fix)
+        let names = await Self.cityAndCountry(at: fix)
         return PersonalWeatherPlace(
             name: names?.city ?? Self.fallbackName, country: names?.country,
             latitude: fix.latitude, longitude: fix.longitude)
     }
 
-    /// MapKit's reverse geocoder (CLGeocoder is deprecated); nil leaves the fallback label.
-    private func cityAndCountry(at fix: Fix) async -> (city: String, country: String?)? {
-        let location = CLLocation(latitude: fix.latitude, longitude: fix.longitude)
-        guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
+    /// MapKit hands back a non-`Sendable` request, and this function is `nonisolated` for the same
+    /// reason `fix` is: using it from the main actor is an error under Swift 6 concurrency.
+    private nonisolated static func cityAndCountry(
+        at fix: Fix
+    ) async -> (city: String, country: String?)? {
+        guard
+            let request = MKReverseGeocodingRequest(
+                location: CLLocation(latitude: fix.latitude, longitude: fix.longitude))
+        else { return nil }
+        let held = GeocodingRequest(request: request)
         let watchdog = Task {
-            try? await Task.sleep(for: Self.nameTimeout)
-            request.cancel()
+            try? await Task.sleep(for: nameTimeout)
+            held.request.cancel()
         }
         defer { watchdog.cancel() }
-        guard let items = try? await request.mapItems,
+        guard let items = try? await held.request.mapItems,
             let representations = items.first?.addressRepresentations,
             let city = representations.cityName, !city.isEmpty
         else { return nil }
         return (city, representations.regionName.flatMap { $0.isEmpty ? nil : $0 })
+    }
+
+    /// Lets the watchdog task and the awaiting fetch share one geocoding request. MapKit's own
+    /// `cancel` is what the watchdog calls, so the two touch the request concurrently by design.
+    private struct GeocodingRequest: @unchecked Sendable {
+        let request: MKReverseGeocodingRequest
     }
 }
